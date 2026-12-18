@@ -32,7 +32,11 @@ button.pri{background:var(--blue);border-color:var(--blue);color:#fff}button:dis
 .row.unread b{font-weight:700}.row .tag{font-size:11px;color:var(--mute);margin-left:6px;font-weight:400}
 .code{align-self:flex-start;font-size:12px;padding:3px 10px;margin:-2px 0 4px 4px}
 #count{font-size:12px;color:var(--mute);align-self:center;min-width:64px;text-align:right;margin-left:auto}#count.warn{color:var(--bad)}
-.sect label{float:right;text-transform:none;letter-spacing:0;cursor:pointer}
+.sect{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;line-height:1.3}
+.sect label{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;font-size:13px;text-transform:none;letter-spacing:0;cursor:pointer;white-space:nowrap;border-radius:6px}
+.m{position:relative}.m button.del{display:none;margin:0 0 0 8px;padding:0 6px;font-size:11px;vertical-align:baseline;opacity:.75}.m:hover button.del{display:inline-block}
+.sect label:hover{background:var(--line)}
+.sect label input{margin:0;padding:0;width:15px;height:15px;border-radius:0}
 .av{width:32px;height:32px;border-radius:50%;float:left;margin:2px 10px 0 0;background:var(--bubble);object-fit:cover;text-align:center;line-height:32px;font-weight:600;color:var(--mute);font-size:14px}
 .tabs{display:flex;gap:6px;padding:10px 10px 0}.tabs button{flex:1;padding:5px}.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .m.sched{background:none;border:1.5px dashed var(--blue);color:var(--ink);align-self:flex-end}.m.sched small,.m.bad small{display:block;font-size:11px;color:var(--mute);margin-bottom:3px}
@@ -89,7 +93,7 @@ function render(){if(view==="calls")return renderCalls();const raw=$("q").value.
   const th=threads.filter(t=>(showHidden||!(t.hidden||t.blocked)||(q&&!t.blocked))&&(!q||t.name.toLowerCase().includes(q)||(qd&&t.key.includes(qd))));
   h+=`<div class="sect">Conversations${nHidden?`<label><input type="checkbox" id="sh" ${showHidden?"checked":""}> show ${nHidden} hidden</label>`:""}</div>`;
   th.forEach(t=>{h+=`<div class="row conv ${t.unread?"unread":""} ${cur&&cur.key===t.key?"sel":""}" data-t="${esc(t.key)}">${avatar(t.name,t.key)}<b>${esc(t.name)}${t.blocked?'<span class="tag">blocked</span>':""}${t.unread?`<span class="badge">${t.unread}</span>`:""}${t.pinned?'<span class="tag">pinned</span>':""}${t.muted?'<span class="tag">muted</span>':""}${t.hidden?'<span class="tag">hidden</span>':""}</b><span>${t.direction==="out"?"You: ":""}${esc(t.last)}</span>
-    <div class="tools"><button data-a="pinned" title="Keep at top">${t.pinned?"Unpin":"Pin"}</button><button data-a="muted" title="No pop-ups">${t.muted?"Unmute":"Mute"}</button><button data-a="hidden" title="Hide until a new text arrives">${t.hidden?"Unhide":"Hide"}</button><button data-a="blocked" title="Never show or announce texts from this number. The phone still receives them.">${t.blocked?"Unblock":"Block"}</button></div></div>`});
+    <div class="tools"><button data-a="pinned" title="Keep at top">${t.pinned?"Unpin":"Pin"}</button><button data-a="muted" title="No pop-ups">${t.muted?"Unmute":"Mute"}</button><button data-a="hidden" title="Hide until a new text arrives">${t.hidden?"Unhide":"Hide"}</button><button data-a="blocked" title="Never show or announce texts from this number. The phone still receives them.">${t.blocked?"Unblock":"Block"}</button><button data-a="delete" title="Remove this conversation from the app. The phone is not touched.">Delete</button></div></div>`});
   if(!th.length&&!q)h+='<div class="row"><span>No conversations yet. Search a contact to start one.</span></div>';
   if(q){const cs=contacts.filter(c=>c.name.toLowerCase().includes(q)||(qd.length>2&&c.phones.some(p=>norm(p.number).includes(qd)))).slice(0,40);
     if(cs.length){h+='<div class="sect">Contacts</div>';cs.forEach(c=>h+=`<div class="row" data-c="${contacts.indexOf(c)}">${avatar(c.name,norm(c.phones[0].number))}<b>${esc(c.name)}</b><span>${esc(c.phones.map(p=>p.number).join(", "))}</span></div>`)}
@@ -98,6 +102,8 @@ function render(){if(view==="calls")return renderCalls();const raw=$("q").value.
   L.innerHTML=h;const sh=$("sh");if(sh)sh.onchange=()=>{showHidden=sh.checked;render()};
   const n=threads.reduce((a,t)=>a+(t.muted||t.hidden||t.blocked?0:t.unread),0);document.title=(n?`(${n}) `:"")+"iPhone Bridge"}
 $("list").onclick=async e=>{const r=e.target.closest(".row");if(!r)return;const a=e.target.dataset.a;
+  if(a==="delete"){const t=threads.find(x=>x.key===r.dataset.t);if(!t||!confirm("Delete the conversation with "+t.name+" from this app? Nothing is deleted on the phone."))return;
+    try{await api("/api/delete_thread",{number:t.number});if(cur&&cur.key===t.key){cur=null;$("msgs").textContent="";$("msgs").dataset.sig=""}await refresh()}catch(err){note(err.message)}return}
   if(a){const t=threads.find(x=>x.key===r.dataset.t);try{await api("/api/thread_state",{number:t.number,[a]:!t[a]});await refresh()}catch(err){note(err.message)}return}
   if(r.dataset.t!==undefined){const t=threads.find(x=>x.key===r.dataset.t)||hits.find(x=>x.key===r.dataset.t);open(t.name,t.number)}
   else if(r.dataset.c!==undefined){const c=contacts[+r.dataset.c];open(c.name,c.phones[0].number)}
@@ -174,12 +180,13 @@ function codeIn(body){if(!/code|verif|passcode|one[- ]time|otp|pin\b|security/i.
 async function load(){if(!cur)return;const ms=await api("/api/thread?number="+encodeURIComponent(cur.number));const M=$("msgs");
   const sc=scheduled.filter(x=>x.key===cur.key&&x.status!=="sent"&&x.status!=="cancelled");
   const sig=cur.key+":"+ms.length+":"+(ms.length?ms[ms.length-1].id:0)+":"+sc.map(x=>x.id+x.status).join(",");if(M.dataset.sig===sig)return;let h="",last=0;
-  ms.forEach(m=>{if(m.ts-last>1800)h+=`<div class="t">${new Date(m.ts*1000).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</div>`;last=m.ts;h+=`<div class="m ${m.direction==="out"?"out":"in"}">${esc(m.body)}</div>`;
+  ms.forEach(m=>{if(m.ts-last>1800)h+=`<div class="t">${new Date(m.ts*1000).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</div>`;last=m.ts;h+=`<div class="m ${m.direction==="out"?"out":"in"}">${esc(m.body)}<button class="del" data-del="${m.id}" title="Delete this text from the app. The phone is not touched.">Delete</button></div>`;
     const c=m.direction==="in"?codeIn(m.body):null;if(c)h+=`<button class="code" data-code="${esc(c)}">Copy code ${esc(c)}</button>`});
   sc.forEach(x=>{h+=x.status==="pending"?`<div class="m sched"><small>Scheduled for ${when(x.send_at)}</small>${esc(x.text)}<br><button data-cancel="${x.id}">Cancel</button></div>`
     :`<div class="m bad"><small>Scheduled text ${esc(x.status)} (${when(x.send_at)}). ${esc(x.note||"")}</small>${esc(x.text)}</div>`});
   M.innerHTML=h;M.dataset.sig=sig;M.scrollTop=M.scrollHeight}
 $("msgs").onclick=async e=>{const c=e.target.dataset.code;if(c){await navigator.clipboard.writeText(c);e.target.textContent="Copied"}
+  const del=e.target.dataset.del;if(del){if(!confirm("Delete this text from the app? Nothing is deleted on the phone."))return;try{await api("/api/delete_message",{id:+del});$("msgs").dataset.sig="";await refresh()}catch(err){note(err.message)}return}
   const id=e.target.dataset.cancel;if(id){try{await api("/api/schedule_cancel",{id:+id});await refresh()}catch(err){note(err.message)}}};
 function count(){const n=$("text").value.length,c=$("count");c.textContent=n>120?n+" / 1000":"";c.className=n>480?"warn":""}
 $("text").oninput=()=>{count();saveDraft()};

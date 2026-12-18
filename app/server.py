@@ -65,6 +65,8 @@ def init_db():
     if "phone_read" not in cols:
         db.execute("ALTER TABLE messages ADD COLUMN phone_read INTEGER DEFAULT 1")
     db.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)")
+    # incoming texts the user deleted here: remembered so the phone's copy is not imported again
+    db.execute("CREATE TABLE IF NOT EXISTS deleted_in(phone_date TEXT PRIMARY KEY)")
     db.execute("CREATE INDEX IF NOT EXISTS by_key ON messages(nkey, ts)")
     db.execute("""CREATE TABLE IF NOT EXISTS thread_state(
         nkey TEXT PRIMARY KEY, hidden INTEGER DEFAULT 0, pinned INTEGER DEFAULT 0,
@@ -273,7 +275,7 @@ async def inbox_loop(app):
         seen = None
         while True:
             try:
-                known = {r[0] for r in db.execute("SELECT phone_date FROM messages WHERE direction='in'")}
+                known = {r[0] for r in db.execute("SELECT phone_date FROM messages WHERE direction='in' UNION SELECT phone_date FROM deleted_in")}
                 async with bt_lock:
                     new = await phone.fetch_inbox(known)
                 for m in new:
@@ -505,6 +507,31 @@ async def api_thread_state(request):
 
 
 @guard
+async def api_delete_thread(request):
+    """Remove a conversation from this app only. The phone is not touched."""
+    data = await request.json()
+    key = phone.norm(data["number"]) or data["number"]
+    db.execute("INSERT OR IGNORE INTO deleted_in(phone_date) SELECT phone_date FROM messages WHERE nkey=? AND direction='in'", (key,))
+    n = db.execute("DELETE FROM messages WHERE nkey=?", (key,)).rowcount
+    if not state_of(key)["blocked"]:
+        db.execute("DELETE FROM thread_state WHERE nkey=?", (key,))
+    db.commit()
+    return {"deleted": n}
+
+
+@guard
+async def api_delete_message(request):
+    data = await request.json()
+    r = db.execute("SELECT direction, phone_date FROM messages WHERE id=?", (int(data["id"]),)).fetchone()
+    if r:
+        if r[0] == "in":
+            db.execute("INSERT OR IGNORE INTO deleted_in(phone_date) VALUES(?)", (r[1],))
+        db.execute("DELETE FROM messages WHERE id=?", (int(data["id"]),))
+        db.commit()
+    return {"deleted": 1 if r else 0}
+
+
+@guard
 async def api_search(request):
     q = request.query.get("q", "").strip()
     if len(q) < 2:
@@ -637,7 +664,8 @@ def build_app():
                     web.post("/api/drop/{what}", api_drop), web.get("/api/status", api_status),
                     web.get("/api/contacts", api_contacts), web.get("/api/threads", api_threads),
                     web.get("/api/thread", api_thread), web.post("/api/send", api_send),
-                    web.post("/api/thread_state", api_thread_state), web.get("/api/search", api_search),
+                    web.post("/api/thread_state", api_thread_state),
+                    web.post("/api/delete_thread", api_delete_thread), web.post("/api/delete_message", api_delete_message), web.get("/api/search", api_search),
                     web.post("/api/dial", api_dial), web.post("/api/reconnect", api_reconnect)])
     return app
 
