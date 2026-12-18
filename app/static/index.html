@@ -4,34 +4,34 @@
 <style>
 :root{--bg:#f4f5f7;--panel:#fff;--line:#dfe2e7;--ink:#1c2330;--mute:#6a7383;--blue:#0a84ff;--bubble:#e9eaee;--bad:#b3261e;--ok:#1a7f4b}
 @media(prefers-color-scheme:dark){:root{--bg:#14171c;--panel:#1c2027;--line:#2c323c;--ink:#e8ebf0;--mute:#96a0b0;--bubble:#2a303a}}
-*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:15px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:grid;grid-template-rows:auto 1fr}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:15px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
 header{display:flex;gap:14px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 header h1{font-size:16px;margin:0 8px 0 0}.pill{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
 .pill.ok{color:var(--ok);border-color:var(--ok)}.pill.bad{color:var(--bad);border-color:var(--bad)}
-main{display:grid;grid-template-columns:300px 1fr;min-height:0}
+main{display:grid;grid-template-columns:clamp(230px,34vw,300px) minmax(0,1fr);min-height:0}
 aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
 aside input{margin:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
 #list{overflow:auto;flex:1}.row{padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
-.row:hover,.row.sel{background:var(--bg)}.row b{display:block;font-weight:600}.row>span{color:var(--mute);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row:hover,.row.sel{background:var(--bg)}.row b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row>span{color:var(--mute);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sect{padding:6px 14px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:var(--bg)}
-section{display:flex;flex-direction:column;min-height:0}
-#head{padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:12px;align-items:center;min-height:54px}
+section{display:flex;flex-direction:column;min-height:0;min-width:0}
+#head{padding:10px 18px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:10px;align-items:center;min-height:54px;flex-wrap:wrap}#head b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}#head select{min-width:0;max-width:100%}#b-back{display:none}
 #head b{font-size:16px}#head select{font:inherit;padding:4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
 #msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:6px}
 .m{max-width:70%;padding:8px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .m.in{background:var(--bubble);align-self:flex-start}.m.out{background:var(--blue);color:#fff;align-self:flex-end}
 .t{font-size:11px;color:var(--mute);align-self:center;margin-top:8px}
-form{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--panel)}
-textarea{flex:1;resize:none;height:44px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
+form{display:flex;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line);background:var(--panel)}
+textarea{flex:1 1 100%;min-width:0;resize:none;height:44px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
 button{font:inherit;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 button.pri{background:var(--blue);border-color:var(--blue);color:#fff}button:disabled{opacity:.5;cursor:default}
 #note{padding:8px 18px;font-size:13px;color:var(--bad);min-height:0}#note:empty{display:none}
 .empty{color:var(--mute);margin:auto;text-align:center;max-width:380px}
-.row{position:relative}.row .tools{position:absolute;right:8px;top:8px;display:none;gap:4px}.row:hover .tools{display:flex}
-.tools button{padding:1px 7px;font-size:12px;border-radius:6px}.badge{background:var(--blue);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:6px;font-weight:600}
+.row{position:relative}.row.conv{padding-bottom:40px}.row .tools{position:absolute;left:14px;right:10px;bottom:7px;display:none;gap:4px}.row:hover .tools,.row.sel .tools{display:flex}
+.tools button{flex:1 1 auto;min-width:0;padding:2px 6px;font-size:12px;border-radius:6px;white-space:nowrap}.badge{background:var(--blue);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:6px;font-weight:600}
 .row.unread b{font-weight:700}.row .tag{font-size:11px;color:var(--mute);margin-left:6px;font-weight:400}
 .code{align-self:flex-start;font-size:12px;padding:3px 10px;margin:-2px 0 4px 4px}
-#count{font-size:12px;color:var(--mute);align-self:center;min-width:64px;text-align:right}#count.warn{color:var(--bad)}
+#count{font-size:12px;color:var(--mute);align-self:center;min-width:64px;text-align:right;margin-left:auto}#count.warn{color:var(--bad)}
 .sect label{float:right;text-transform:none;letter-spacing:0;cursor:pointer}
 .av{width:32px;height:32px;border-radius:50%;float:left;margin:2px 10px 0 0;background:var(--bubble);object-fit:cover;text-align:center;line-height:32px;font-weight:600;color:var(--mute);font-size:14px}
 .tabs{display:flex;gap:6px;padding:10px 10px 0}.tabs button{flex:1;padding:5px}.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
@@ -48,6 +48,8 @@ button.pri{background:var(--blue);border-color:var(--blue);color:#fff}button:dis
 #panel img.qr{width:170px;height:170px;border-radius:8px;background:#fff}#panel .col{display:flex;flex-direction:column;gap:6px;font-size:13px;max-width:520px}#panel code{user-select:all;word-break:break-all}
 #panel label{font-size:14px;display:flex;gap:6px;align-items:center}
 main.collapsed{grid-template-columns:1fr}main.collapsed aside{display:none}#b-side{padding:4px 10px;font-size:16px;line-height:1}
+@media(max-width:900px){header{gap:8px;padding:8px 10px}header h1{font-size:15px;margin-right:2px}.pill{font-size:11px;padding:2px 7px}header button{padding:6px 10px}#head,#msgs,form,#panel{padding-left:12px;padding-right:12px}.m{max-width:85%}}
+@media(max-width:560px){main,main.collapsed{grid-template-columns:minmax(0,1fr)}aside{border-right:0}main:not(.chat) section{display:none}main.chat aside{display:none}main.collapsed:not(.chat) aside{display:flex}#b-back{display:inline-block}#panel img.qr{width:130px;height:130px}.tabs{padding-top:8px}}
 </style></head><body>
 <header><button id="b-side" title="Show or hide the conversation list (Ctrl+B)">&#9776;</button><h1>iPhone Bridge</h1><span id="p-link" class="pill">link</span><span id="p-msg" class="pill">sending</span>
 <span id="p-in" class="pill">receiving</span><span id="p-call" class="pill">calls</span>
@@ -86,7 +88,7 @@ function render(){if(view==="calls")return renderCalls();const raw=$("q").value.
   const nHidden=threads.filter(t=>t.hidden||t.blocked).length;
   const th=threads.filter(t=>(showHidden||!(t.hidden||t.blocked)||(q&&!t.blocked))&&(!q||t.name.toLowerCase().includes(q)||(qd&&t.key.includes(qd))));
   h+=`<div class="sect">Conversations${nHidden?`<label><input type="checkbox" id="sh" ${showHidden?"checked":""}> show ${nHidden} hidden</label>`:""}</div>`;
-  th.forEach(t=>{h+=`<div class="row ${t.unread?"unread":""} ${cur&&cur.key===t.key?"sel":""}" data-t="${esc(t.key)}">${avatar(t.name,t.key)}<b>${esc(t.name)}${t.blocked?'<span class="tag">blocked</span>':""}${t.unread?`<span class="badge">${t.unread}</span>`:""}${t.pinned?'<span class="tag">pinned</span>':""}${t.muted?'<span class="tag">muted</span>':""}${t.hidden?'<span class="tag">hidden</span>':""}</b><span>${t.direction==="out"?"You: ":""}${esc(t.last)}</span>
+  th.forEach(t=>{h+=`<div class="row conv ${t.unread?"unread":""} ${cur&&cur.key===t.key?"sel":""}" data-t="${esc(t.key)}">${avatar(t.name,t.key)}<b>${esc(t.name)}${t.blocked?'<span class="tag">blocked</span>':""}${t.unread?`<span class="badge">${t.unread}</span>`:""}${t.pinned?'<span class="tag">pinned</span>':""}${t.muted?'<span class="tag">muted</span>':""}${t.hidden?'<span class="tag">hidden</span>':""}</b><span>${t.direction==="out"?"You: ":""}${esc(t.last)}</span>
     <div class="tools"><button data-a="pinned" title="Keep at top">${t.pinned?"Unpin":"Pin"}</button><button data-a="muted" title="No pop-ups">${t.muted?"Unmute":"Mute"}</button><button data-a="hidden" title="Hide until a new text arrives">${t.hidden?"Unhide":"Hide"}</button><button data-a="blocked" title="Never show or announce texts from this number. The phone still receives them.">${t.blocked?"Unblock":"Block"}</button></div></div>`});
   if(!th.length&&!q)h+='<div class="row"><span>No conversations yet. Search a contact to start one.</span></div>';
   if(q){const cs=contacts.filter(c=>c.name.toLowerCase().includes(q)||(qd.length>2&&c.phones.some(p=>norm(p.number).includes(qd)))).slice(0,40);
@@ -102,7 +104,7 @@ $("list").onclick=async e=>{const r=e.target.closest(".row");if(!r)return;const 
   else if(r.dataset.n)open(r.dataset.name||r.dataset.n,r.dataset.n)};
 function setView(v){view=v;$("t-texts").className=v==="texts"?"on":"";$("t-calls").className=v==="calls"?"on":"";render()}
 function side(c){document.querySelector("main").classList.toggle("collapsed",c);localStorage.setItem("side",c?"1":"")}
-$("b-side").onclick=()=>side(!document.querySelector("main").classList.contains("collapsed"));
+$("b-side").onclick=()=>{const m=document.querySelector("main");if(matchMedia("(max-width:560px)").matches)m.classList.toggle("chat");else side(!m.classList.contains("collapsed"))};
 document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key.toLowerCase()==="b"){e.preventDefault();$("b-side").click()}});
 side(localStorage.getItem("side")==="1");
 $("t-texts").onclick=()=>setView("texts");
@@ -159,7 +161,7 @@ async function schedule(send_at,confirmed){const text=$("text").value;if(!cur||!
 function saveDraft(){if(cur){const v=$("text").value;v?localStorage.setItem("d:"+cur.key,v):localStorage.removeItem("d:"+cur.key)}}
 async function open(name,number){saveDraft();const key=norm(number)||number,c=contactFor(key);cur={name:c?c.name:name,number,key};note("");
   const phones=[{number,label:""}];if(c)c.phones.forEach(p=>{if(norm(p.number)!==key)phones.push(p)});
-  const head=$("head");head.textContent="";const b=document.createElement("b");b.textContent=cur.name;head.append(b);
+  const head=$("head");head.textContent="";const bk=document.createElement("button");bk.id="b-back";bk.textContent="\u2190 List";bk.onclick=()=>document.querySelector("main").classList.remove("chat");head.append(bk);document.querySelector("main").classList.add("chat");const b=document.createElement("b");b.textContent=cur.name;head.append(b);
   const sel=document.createElement("select");sel.id="num";phones.forEach(p=>{const o=document.createElement("option");o.value=p.number;o.textContent=p.number+(p.label?" ("+p.label+")":"");sel.append(o)});
   sel.onchange=()=>open(cur.name,sel.value);head.append(sel);
   const call=document.createElement("button");call.textContent="Call";call.onclick=()=>dial(false);head.append(call);
