@@ -438,7 +438,6 @@ async def api_call_action(request):
 
 
 @guard
-@guard
 async def api_reconnect(request):
     async with bt_lock:
         await phone.reconnect()
@@ -446,6 +445,7 @@ async def api_reconnect(request):
     return {"ok": True}
 
 
+@guard
 async def api_drop(request):
     if request.method == "POST":
         what = request.match_info["what"]
