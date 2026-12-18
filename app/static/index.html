@@ -53,7 +53,7 @@ main.collapsed{grid-template-columns:1fr}main.collapsed aside{display:none}#b-si
 </style></head><body>
 <header><button id="b-side" title="Show or hide the conversation list (Ctrl+B)">&#9776;</button><h1>iPhone Bridge</h1><span id="p-link" class="pill">link</span><span id="p-msg" class="pill">sending</span>
 <span id="p-in" class="pill">receiving</span><span id="p-call" class="pill">calls</span>
-<span style="flex:1"></span><button id="b-drop">File drop</button><button id="b-settings">Settings</button><button id="b-exportall">Export all</button><button id="b-sync">Sync contacts</button><div id="callbar" hidden></div></header>
+<span style="flex:1"></span><button id="b-drop">File drop</button><button id="b-settings">Settings</button><button id="b-exportall">Export all</button><button id="b-reconnect" title="Close the text connection to the phone and open a fresh one">Reconnect</button><button id="b-sync">Sync contacts</button><div id="callbar" hidden></div></header>
 <main><aside><div class="tabs"><button id="t-texts" class="on">Texts</button><button id="t-calls">Calls</button></div><input id="q" placeholder="Search names, numbers or messages" autocomplete="off"><div id="list"></div></aside>
 <section><div id="head"><span class="empty">Pick a conversation or a contact</span></div><div id="msgs"></div><div id="note"></div>
 <div id="panel" hidden></div><form id="f" hidden><textarea id="text" maxlength="1000" placeholder="Message. Enter sends, Shift+Enter adds a line."></textarea><span id="count"></span><button type="button" id="b-saved" title="Saved replies">Saved</button><button type="button" id="b-later" title="Send at a set time">Later</button><button class="pri" id="b-send">Send</button></form></section></main>
@@ -77,7 +77,7 @@ function pill(id,ok,label){const e=$(id);e.textContent=label;e.className="pill "
 async function status(){try{const s=await api("/api/status");
   pill("p-link",s.connected,s.connected?"iPhone connected":"iPhone not connected");
   pill("p-msg",s.messages_offered,s.messages_offered?"sending available":"sending not offered");
-  pill("p-in",s.listening,s.listening?"receiving on":"receiving off");
+  pill("p-in",s.listening,s.listening?"receiving on":"receiving off");$("p-in").title=s.inbox_listing&&s.inbox_listing.checked?"The phone lists "+s.inbox_listing.count+" texts. Newest: "+(s.inbox_listing.newest?new Date(s.inbox_listing.newest*1000).toLocaleString():"none"):"";
   pill("p-call",s.can_dial,s.can_dial?"calls ready":"calls not ready");
   if(!s.listening&&s.listen_error)note("Receiving: "+s.listen_error)}catch(e){note(e.message)}}
 function contactFor(key){return contacts.find(c=>c.phones.some(p=>norm(p.number)===key))}
@@ -193,6 +193,7 @@ $("f").onsubmit=e=>{e.preventDefault();send(false)};
 $("text").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(false)}};
 $("q").oninput=()=>{render();if(view!=="texts")return;clearTimeout(searchTimer);const q=$("q").value.trim();if(q.length<2){hits=[];return}
   searchTimer=setTimeout(async()=>{try{hits=await api("/api/search?q="+encodeURIComponent(q))}catch(e){hits=[]}render()},250)};
+$("b-reconnect").onclick=async()=>{const b=$("b-reconnect");b.disabled=true;b.textContent="Reconnecting";try{await api("/api/reconnect",{});note("");await status();await refresh()}catch(e){note(e.message)}b.disabled=false;b.textContent="Reconnect"};
 $("b-sync").onclick=async()=>{$("b-sync").disabled=true;$("b-sync").textContent="Syncing";try{contacts=await api("/api/contacts?refresh=1");note("")}catch(e){note(e.message)}$("b-sync").disabled=false;$("b-sync").textContent="Sync contacts";render()};
 async function refresh(){try{[threads,scheduled]=await Promise.all([api("/api/threads"),api("/api/scheduled")]);if(view==="texts")render();await load();
   if(cur&&document.hasFocus()){const t=threads.find(x=>x.key===cur.key);if(t&&t.unread)api("/api/thread_state",{number:cur.number,read:true}).catch(()=>{})}}catch(e){}}

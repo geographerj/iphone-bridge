@@ -36,6 +36,7 @@ MAX_TEXT = 1000                     # hard cap on one outgoing text, in characte
 db = None
 bt_lock = asyncio.Lock()
 poll = {"ok": False, "error": None, "last": 0}
+poll_now = None        # asyncio.Event: wakes the inbox loop for an immediate poll
 open_window_hook = None  # set by the tray app: open_window_hook(extra) opens the app window
 LOOP = None             # the server's event loop, for callbacks arriving on other threads
 markread = {"supported": None}      # None = not tried yet
@@ -265,7 +266,11 @@ def check_destination(number):
 # ---------- inbox polling ----------
 
 async def inbox_loop(app):
+    global poll_now
+    poll_now = asyncio.Event()
+
     async def run():
+        seen = None
         while True:
             try:
                 known = {r[0] for r in db.execute("SELECT phone_date FROM messages WHERE direction='in'")}
@@ -280,11 +285,21 @@ async def inbox_loop(app):
                     if not st["muted"] and not st["blocked"] and poll["last"] and time.time() - m["ts"] < 600:
                         notify_text(m["number"], m["body"])
                 poll.update(ok=True, error=None, last=time.time())
+                li = phone.listing
+                sig = (li["count"], li["newest"], len(new))
+                if sig != seen:     # log only when the phone's offer changes, not every 5 seconds
+                    seen = sig
+                    newest = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(li["newest"])) if li["newest"] else "none"
+                    print(f"{time.strftime('%H:%M:%S')} inbox: phone lists {li['count']} texts, newest {newest}, {len(new)} new to us", flush=True)
             except asyncio.CancelledError:
                 raise
             except Exception as e:
                 poll.update(ok=False, error=str(e) if isinstance(e, RuntimeError) else repr(e))
-            await asyncio.sleep(5 if poll["ok"] else 15)
+            try:
+                await asyncio.wait_for(poll_now.wait(), 5 if poll["ok"] else 15)
+            except asyncio.TimeoutError:
+                pass
+            poll_now.clear()
     task = asyncio.create_task(run())
     yield
     task.cancel()
@@ -383,6 +398,8 @@ async def api_status(request):
     s = await phone.status()
     s["listening"] = poll["ok"]
     s["listen_error"] = poll["error"]
+    li = phone.listing
+    s["inbox_listing"] = {"count": li["count"], "newest": li["newest"], "checked": li["at"]}
     s["mark_read"] = markread
     return s
 
@@ -421,6 +438,14 @@ async def api_call_action(request):
 
 
 @guard
+@guard
+async def api_reconnect(request):
+    async with bt_lock:
+        await phone.reconnect()
+    poll_now.set()
+    return {"ok": True}
+
+
 async def api_drop(request):
     if request.method == "POST":
         what = request.match_info["what"]
@@ -613,7 +638,7 @@ def build_app():
                     web.get("/api/contacts", api_contacts), web.get("/api/threads", api_threads),
                     web.get("/api/thread", api_thread), web.post("/api/send", api_send),
                     web.post("/api/thread_state", api_thread_state), web.get("/api/search", api_search),
-                    web.post("/api/dial", api_dial)])
+                    web.post("/api/dial", api_dial), web.post("/api/reconnect", api_reconnect)])
     return app
 
 

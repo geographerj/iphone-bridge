@@ -273,6 +273,14 @@ def _body_of(bmessage: bytes):
     return t[a + len("BEGIN:MSG"):b].strip("\r\n")
 
 
+listing = {"count": 0, "newest": 0, "new": 0, "at": 0}   # what the phone offered on the last poll
+
+
+async def reconnect():
+    """Drop the message session so the next poll opens a fresh one."""
+    await _map_drop()
+
+
 async def fetch_inbox(known_handles, limit=50):
     """Return new incoming texts as dicts. known_handles: set of handles already stored."""
     try:
@@ -280,7 +288,15 @@ async def fetch_inbox(known_handles, limit=50):
         data, _ = await c.get("x-bt/MAP-msg-listing", name="inbox",
                               app_params=bytes([0x01, 2, 0, limit]))
         out = []
-        for m in ET.fromstring(data.decode("utf-8", "replace")):
+        items = list(ET.fromstring(data.decode("utf-8", "replace")))
+        newest = 0
+        for m in items:
+            try:
+                newest = max(newest, datetime.strptime(m.attrib.get("datetime", "")[:15], "%Y%m%dT%H%M%S").timestamp())
+            except ValueError:
+                pass
+        listing.update(count=len(items), newest=newest, at=time.time())
+        for m in items:
             a = m.attrib
             h = a.get("handle")
             if not h or h in known_handles:
@@ -297,6 +313,7 @@ async def fetch_inbox(known_handles, limit=50):
                         "number": a.get("sender_addressing") or a.get("sender_name") or "",
                         "name": a.get("sender_name") or "", "ts": ts,
                         "body": _body_of(body) or a.get("subject", "")})
+        listing["new"] = len(out)
         return out
     except Exception:
         await _map_drop()
