@@ -1,0 +1,7 @@
+# personal data: contacts, messages, logs, browser window profile
+app/data/
+__pycache__/
+*.pyc
+# a personal icon overrides the default one and stays local
+app/static/icon.png
+app/static/icon.ico

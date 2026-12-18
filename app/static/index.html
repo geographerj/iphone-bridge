@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>iPhone Bridge</title><link rel="icon" type="image/png" href="/icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--line:#dfe2e7;--ink:#1c2330;--mute:#6a7383;--blue:#0a84ff;--bubble:#e9eaee;--bad:#b3261e;--ok:#1a7f4b}
+@media(prefers-color-scheme:dark){:root{--bg:#14171c;--panel:#1c2027;--line:#2c323c;--ink:#e8ebf0;--mute:#96a0b0;--bubble:#2a303a}}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;font:15px/1.4 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;gap:14px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0 8px 0 0}.pill{font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.pill.ok{color:var(--ok);border-color:var(--ok)}.pill.bad{color:var(--bad);border-color:var(--bad)}
+main{display:grid;grid-template-columns:300px 1fr;min-height:0}
+aside{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+aside input{margin:10px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+#list{overflow:auto;flex:1}.row{padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover,.row.sel{background:var(--bg)}.row b{display:block;font-weight:600}.row>span{color:var(--mute);font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sect{padding:6px 14px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:var(--bg)}
+section{display:flex;flex-direction:column;min-height:0}
+#head{padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;gap:12px;align-items:center;min-height:54px}
+#head b{font-size:16px}#head select{font:inherit;padding:4px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+#msgs{flex:1;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:70%;padding:8px 12px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+.m.in{background:var(--bubble);align-self:flex-start}.m.out{background:var(--blue);color:#fff;align-self:flex-end}
+.t{font-size:11px;color:var(--mute);align-self:center;margin-top:8px}
+form{display:flex;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--panel)}
+textarea{flex:1;resize:none;height:44px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
+button{font:inherit;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}button:disabled{opacity:.5;cursor:default}
+#note{padding:8px 18px;font-size:13px;color:var(--bad);min-height:0}#note:empty{display:none}
+.empty{color:var(--mute);margin:auto;text-align:center;max-width:380px}
+.row{position:relative}.row .tools{position:absolute;right:8px;top:8px;display:none;gap:4px}.row:hover .tools{display:flex}
+.tools button{padding:1px 7px;font-size:12px;border-radius:6px}.badge{background:var(--blue);color:#fff;border-radius:99px;font-size:11px;padding:1px 7px;margin-left:6px;font-weight:600}
+.row.unread b{font-weight:700}.row .tag{font-size:11px;color:var(--mute);margin-left:6px;font-weight:400}
+.code{align-self:flex-start;font-size:12px;padding:3px 10px;margin:-2px 0 4px 4px}
+#count{font-size:12px;color:var(--mute);align-self:center;min-width:64px;text-align:right}#count.warn{color:var(--bad)}
+.sect label{float:right;text-transform:none;letter-spacing:0;cursor:pointer}
+.av{width:32px;height:32px;border-radius:50%;float:left;margin:2px 10px 0 0;background:var(--bubble);object-fit:cover;text-align:center;line-height:32px;font-weight:600;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:6px;padding:10px 10px 0}.tabs button{flex:1;padding:5px}.tabs button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.m.sched{background:none;border:1.5px dashed var(--blue);color:var(--ink);align-self:flex-end}.m.sched small,.m.bad small{display:block;font-size:11px;color:var(--mute);margin-bottom:3px}
+.m.bad{background:none;border:1.5px dashed var(--bad);align-self:flex-end}.m button{padding:1px 8px;font-size:12px;margin-top:5px}
+#panel{padding:10px 18px;border-top:1px solid var(--line);background:var(--panel);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#panel input{font:inherit;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#panel .chip{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}#panel .chip button{border:0;border-radius:0;padding:5px 10px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#panel .chip button.x{color:var(--bad);border-left:1px solid var(--line)}
+.kind-missed{color:var(--bad)}
+#callbar{flex-basis:100%;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:var(--bg);border:1.5px solid var(--ok)}
+#callbar.ring{border-color:var(--blue)}#callbar b{font-size:16px}#callbar input{width:74px;font:inherit;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink)}
+#callbar .err{color:var(--bad);font-size:13px}button.danger{background:var(--bad);border-color:var(--bad);color:#fff}button.go{background:var(--ok);border-color:var(--ok);color:#fff}
+#panel img.qr{width:170px;height:170px;border-radius:8px;background:#fff}#panel .col{display:flex;flex-direction:column;gap:6px;font-size:13px;max-width:520px}#panel code{user-select:all;word-break:break-all}
+#panel label{font-size:14px;display:flex;gap:6px;align-items:center}
+main.collapsed{grid-template-columns:1fr}main.collapsed aside{display:none}#b-side{padding:4px 10px;font-size:16px;line-height:1}
+</style></head><body>
+<header><button id="b-side" title="Show or hide the conversation list (Ctrl+B)">&#9776;</button><h1>iPhone Bridge</h1><span id="p-link" class="pill">link</span><span id="p-msg" class="pill">sending</span>
+<span id="p-in" class="pill">receiving</span><span id="p-call" class="pill">calls</span>
+<span style="flex:1"></span><button id="b-drop">File drop</button><button id="b-settings">Settings</button><button id="b-exportall">Export all</button><button id="b-sync">Sync contacts</button><div id="callbar" hidden></div></header>
+<main><aside><div class="tabs"><button id="t-texts" class="on">Texts</button><button id="t-calls">Calls</button></div><input id="q" placeholder="Search names, numbers or messages" autocomplete="off"><div id="list"></div></aside>
+<section><div id="head"><span class="empty">Pick a conversation or a contact</span></div><div id="msgs"></div><div id="note"></div>
+<div id="panel" hidden></div><form id="f" hidden><textarea id="text" maxlength="1000" placeholder="Message. Enter sends, Shift+Enter adds a line."></textarea><span id="count"></span><button type="button" id="b-saved" title="Saved replies">Saved</button><button type="button" id="b-later" title="Send at a set time">Later</button><button class="pri" id="b-send">Send</button></form></section></main>
+<script>
+const $=id=>document.getElementById(id);
+// The access token arrives in the address after "#", which is never sent to any server. Keep it for this window only.
+let TOKEN=sessionStorage.getItem("t")||"";const hp=new URLSearchParams(location.hash.slice(1));
+if(hp.get("t")){TOKEN=hp.get("t");sessionStorage.setItem("t",TOKEN);history.replaceState(null,"",location.pathname)}
+const linkTo=hp.get("to"),linkBody=hp.get("body");
+let contacts=[],threads=[],hits=[],cur=null,sending=false,showHidden=false,searchTimer=null,view="texts",calls=[],scheduled=[],panel="";
+let saved=[];try{saved=JSON.parse(localStorage.getItem("saved")||"[]")}catch(e){}
+const when=ts=>new Date(ts*1000).toLocaleString([], {dateStyle:"medium",timeStyle:"short"});
+function avatar(name,key){const c=contactFor(key);return c&&c.photo?`<img class="av" src="/photo/${esc(c.photo)}" alt="">`:`<div class="av">${esc((name||"?").trim().charAt(0).toUpperCase())}</div>`}
+function download(name,text){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"text/plain"}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const norm=n=>{const d=(n||"").replace(/\D/g,"");return d.length===11&&d[0]==="1"?d.slice(1):d};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:{"X-Bridge-Token":TOKEN,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});
+  const j=await r.json();if(r.status===409){const e=new Error(j.confirm);e.confirm=true;throw e}if(!r.ok)throw new Error(j.error||r.statusText);return j}
+function note(t){$("note").textContent=t||""}
+function pill(id,ok,label){const e=$(id);e.textContent=label;e.className="pill "+(ok?"ok":"bad")}
+async function status(){try{const s=await api("/api/status");
+  pill("p-link",s.connected,s.connected?"iPhone connected":"iPhone not connected");
+  pill("p-msg",s.messages_offered,s.messages_offered?"sending available":"sending not offered");
+  pill("p-in",s.listening,s.listening?"receiving on":"receiving off");
+  pill("p-call",s.can_dial,s.can_dial?"calls ready":"calls not ready");
+  if(!s.listening&&s.listen_error)note("Receiving: "+s.listen_error)}catch(e){note(e.message)}}
+function contactFor(key){return contacts.find(c=>c.phones.some(p=>norm(p.number)===key))}
+function renderCalls(){const q=$("q").value.trim().toLowerCase();let h='<div class="sect">Recent calls</div>';
+  calls.filter(c=>!q||c.name.toLowerCase().includes(q)||c.number.includes(q)).forEach(c=>h+=`<div class="row" data-n="${esc(c.number)}" data-name="${esc(c.name)}">${avatar(c.name,norm(c.number))}<b>${esc(c.name)}</b><span><span class="kind-${esc(c.kind)}">${esc(c.kind)}</span> &middot; ${when(c.ts)}</span></div>`);
+  if(!calls.length)h+='<div class="row"><span>No calls loaded.</span></div>';$("list").innerHTML=h}
+function render(){if(view==="calls")return renderCalls();const raw=$("q").value.trim(),q=raw.toLowerCase(),qd=q.replace(/\D/g,""),L=$("list");let h="";
+  const nHidden=threads.filter(t=>t.hidden||t.blocked).length;
+  const th=threads.filter(t=>(showHidden||!(t.hidden||t.blocked)||(q&&!t.blocked))&&(!q||t.name.toLowerCase().includes(q)||(qd&&t.key.includes(qd))));
+  h+=`<div class="sect">Conversations${nHidden?`<label><input type="checkbox" id="sh" ${showHidden?"checked":""}> show ${nHidden} hidden</label>`:""}</div>`;
+  th.forEach(t=>{h+=`<div class="row ${t.unread?"unread":""} ${cur&&cur.key===t.key?"sel":""}" data-t="${esc(t.key)}">${avatar(t.name,t.key)}<b>${esc(t.name)}${t.blocked?'<span class="tag">blocked</span>':""}${t.unread?`<span class="badge">${t.unread}</span>`:""}${t.pinned?'<span class="tag">pinned</span>':""}${t.muted?'<span class="tag">muted</span>':""}${t.hidden?'<span class="tag">hidden</span>':""}</b><span>${t.direction==="out"?"You: ":""}${esc(t.last)}</span>
+    <div class="tools"><button data-a="pinned" title="Keep at top">${t.pinned?"Unpin":"Pin"}</button><button data-a="muted" title="No pop-ups">${t.muted?"Unmute":"Mute"}</button><button data-a="hidden" title="Hide until a new text arrives">${t.hidden?"Unhide":"Hide"}</button><button data-a="blocked" title="Never show or announce texts from this number. The phone still receives them.">${t.blocked?"Unblock":"Block"}</button></div></div>`});
+  if(!th.length&&!q)h+='<div class="row"><span>No conversations yet. Search a contact to start one.</span></div>';
+  if(q){const cs=contacts.filter(c=>c.name.toLowerCase().includes(q)||(qd.length>2&&c.phones.some(p=>norm(p.number).includes(qd)))).slice(0,40);
+    if(cs.length){h+='<div class="sect">Contacts</div>';cs.forEach(c=>h+=`<div class="row" data-c="${contacts.indexOf(c)}">${avatar(c.name,norm(c.phones[0].number))}<b>${esc(c.name)}</b><span>${esc(c.phones.map(p=>p.number).join(", "))}</span></div>`)}
+    if(hits.length){h+='<div class="sect">Messages</div>';hits.forEach(m=>h+=`<div class="row" data-t="${esc(m.key)}"><b>${esc(m.name)}<span class="tag">${new Date(m.ts*1000).toLocaleDateString()}</span></b><span>${m.direction==="out"?"You: ":""}${esc(m.body)}</span></div>`)}
+    if(/^\+?[\d\s().-]{7,}$/.test(raw))h+=`<div class="sect">New</div><div class="row" data-n="${esc(raw)}"><b>${esc(raw)}</b><span>Text or call this number</span></div>`}
+  L.innerHTML=h;const sh=$("sh");if(sh)sh.onchange=()=>{showHidden=sh.checked;render()};
+  const n=threads.reduce((a,t)=>a+(t.muted||t.hidden||t.blocked?0:t.unread),0);document.title=(n?`(${n}) `:"")+"iPhone Bridge"}
+$("list").onclick=async e=>{const r=e.target.closest(".row");if(!r)return;const a=e.target.dataset.a;
+  if(a){const t=threads.find(x=>x.key===r.dataset.t);try{await api("/api/thread_state",{number:t.number,[a]:!t[a]});await refresh()}catch(err){note(err.message)}return}
+  if(r.dataset.t!==undefined){const t=threads.find(x=>x.key===r.dataset.t)||hits.find(x=>x.key===r.dataset.t);open(t.name,t.number)}
+  else if(r.dataset.c!==undefined){const c=contacts[+r.dataset.c];open(c.name,c.phones[0].number)}
+  else if(r.dataset.n)open(r.dataset.name||r.dataset.n,r.dataset.n)};
+function setView(v){view=v;$("t-texts").className=v==="texts"?"on":"";$("t-calls").className=v==="calls"?"on":"";render()}
+function side(c){document.querySelector("main").classList.toggle("collapsed",c);localStorage.setItem("side",c?"1":"")}
+$("b-side").onclick=()=>side(!document.querySelector("main").classList.contains("collapsed"));
+document.addEventListener("keydown",e=>{if(e.ctrlKey&&e.key.toLowerCase()==="b"){e.preventDefault();$("b-side").click()}});
+side(localStorage.getItem("side")==="1");
+$("t-texts").onclick=()=>setView("texts");
+$("t-calls").onclick=async()=>{setView("calls");$("list").innerHTML='<div class="row"><span>Loading calls from the phone</span></div>';try{calls=await api("/api/calls");note("")}catch(e){note(e.message)}render()};
+$("b-exportall").onclick=async()=>{try{const r=await api("/api/export");download(r.filename,r.text)}catch(e){note(e.message)}};
+let dropTimer=null;
+function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});e.append(...kids);return e}
+async function drawDrop(d){const P=$("panel");if(panel!=="drop")return;P.textContent="";
+  if(!d.on){P.append(el("button",{className:"pri",textContent:"Turn on file drop",onclick:async()=>{try{drawDrop(await api("/api/drop/start",{}))}catch(e){note(e.message)}}}),
+    el("span",{textContent:"Opens a temporary address on your home network for the phone. It turns itself off after 15 idle minutes. The first time, Windows may ask to allow network access.",style:"font-size:12px;color:var(--mute);max-width:520px"}));return}
+  const pick=el("input",{type:"file",multiple:true});pick.onchange=async()=>{if(!pick.files.length)return;const fd=new FormData();[...pick.files].forEach(f=>fd.append("f",f));
+    try{const r=await fetch("/api/drop/offer",{method:"POST",headers:{"X-Bridge-Token":TOKEN},body:fd});const j=await r.json();if(!r.ok)throw new Error(j.error);drawDrop(j)}catch(e){note(e.message)}};
+  const col=el("div",{className:"col"},el("b",{textContent:"Scan with the iPhone camera"}),el("code",{textContent:d.url}),
+    el("span",{textContent:"On for about "+d.minutes_left+" more minutes. Files from the phone go to "+d.folder}),
+    el("label",{},"Send files to the phone: ",pick),
+    el("span",{textContent:d.offered.length?"Offered to the phone: "+d.offered.map(f=>f.name).join(", "):"Nothing offered to the phone yet."}),
+    el("span",{textContent:d.received.length?"Received: "+d.received.map(f=>f.name).join(", "):"Nothing received yet."}),
+    el("button",{textContent:"Turn off",onclick:async()=>{try{drawDrop(await api("/api/drop/stop",{}))}catch(e){note(e.message)}}}));
+  P.append(el("img",{className:"qr",src:d.qr,alt:"QR code"}),col)}
+async function drawSettings(){const P=$("panel");let st;try{st=await api("/api/settings")}catch(e){return note(e.message)}if(panel!=="settings")return;P.textContent="";
+  const num=el("input",{value:st.my_number,placeholder:"Your own mobile number"});const pv=el("input",{type:"checkbox",checked:!!st.popup_preview});const au=el("input",{type:"checkbox",checked:!!st.call_audio_pc});
+  const save=el("button",{className:"pri",textContent:"Save",onclick:async()=>{try{await api("/api/settings",{my_number:num.value,popup_preview:pv.checked,call_audio_pc:au.checked});note("");panel="settings";showPanel("settings")}catch(e){note(e.message)}}});
+  P.append(el("div",{className:"col"},el("label",{},"My number (for Send clipboard to my phone, Ctrl+Alt+S): ",num),
+    el("label",{},pv,"Pop-ups show the sender and message, with a reply box. Off: pop-ups say only New message."),
+    el("label",{},au,"Move call audio to this PC automatically when a call connects."),save))}
+function showPanel(kind){panel=panel===kind?"":kind;const P=$("panel");P.hidden=!panel;P.textContent="";clearInterval(dropTimer);if(!panel)return;
+  if(panel==="settings")return drawSettings();
+  if(panel==="drop"){const tick=()=>api("/api/drop").then(drawDrop).catch(e=>note(e.message));tick();dropTimer=setInterval(()=>{if(panel==="drop"&&!document.querySelector("#panel input[type=file]:focus"))tick()},4000);return}
+  if(panel==="later"){const i=document.createElement("input");i.type="datetime-local";const d=new Date(Date.now()+3600e3-new Date().getTimezoneOffset()*60e3);i.value=d.toISOString().slice(0,16);
+    const b=document.createElement("button");b.className="pri";b.textContent="Schedule this text";b.onclick=()=>schedule(new Date(i.value).getTime()/1000,false);
+    const t=document.createElement("span");t.textContent="Sends only if iPhone Bridge is running at that time.";t.style.cssText="font-size:12px;color:var(--mute)";P.append(i,b,t)}
+  else{saved.forEach((txt,ix)=>{const c=document.createElement("span");c.className="chip";const u=document.createElement("button");u.type="button";u.textContent=txt;u.title=txt;u.onclick=()=>{$("text").value=txt;count();saveDraft();showPanel("saved");$("text").focus()};
+      const x=document.createElement("button");x.type="button";x.className="x";x.textContent="\u00d7";x.title="Remove";x.onclick=()=>{saved.splice(ix,1);localStorage.setItem("saved",JSON.stringify(saved));panel="";showPanel("saved")};c.append(u,x);P.append(c)});
+    const add=document.createElement("button");add.type="button";add.textContent="Save what I typed";add.onclick=()=>{const v=$("text").value.trim();if(!v)return;saved.push(v);localStorage.setItem("saved",JSON.stringify(saved));panel="";showPanel("saved")};P.append(add)}}
+$("b-later").onclick=()=>showPanel("later");$("b-saved").onclick=()=>showPanel("saved");
+$("b-settings").onclick=()=>showPanel("settings");$("b-drop").onclick=()=>showPanel("drop");
+// ----- calls -----
+let callSig="";
+async function callAct(id,action,key){try{await api("/api/call_action",{id,action,key});note("")}catch(e){note(e.message)}pollCall()}
+async function pollCall(){let c;try{c=await api("/api/call")}catch(e){return}const B=$("callbar"),list=c.calls.filter(x=>x.status!=="ended"&&x.status!=="lost");
+  const sig=JSON.stringify([list,c.audio,c.audio_error]);if(sig===callSig)return;callSig=sig;B.hidden=!list.length;B.textContent="";B.className="";if(!list.length)return;
+  const x=list[0];const who=el("b",{textContent:x.name||x.number||"Unknown"});
+  if(x.status==="incoming"){B.className="ring";B.append("Incoming call",who,el("button",{className:"go",textContent:"Answer on PC",onclick:()=>callAct(x.id,"answer")}),el("button",{className:"danger",textContent:"Decline",onclick:()=>callAct(x.id,"decline")}));return}
+  const keys=el("input",{placeholder:"Keypad",maxLength:1,title:"Type a digit, * or # to send it as a tone"});keys.oninput=()=>{const k=keys.value;keys.value="";if(/^[0-9*#]$/.test(k))callAct(x.id,"key",k)};
+  B.append(x.status==="dialing"?"Calling":x.status==="held"?"On hold":"On call with",who,
+    el("button",{className:"danger",textContent:"Hang up",onclick:()=>callAct(x.id,"end")}),
+    el("button",{textContent:x.muted?"Unmute":"Mute",onclick:()=>callAct(x.id,x.muted?"unmute":"mute")}),
+    el("button",{textContent:x.audio==="pc"?"Move audio to phone":"Move audio to PC",onclick:()=>callAct(x.id,x.audio==="pc"?"audio_phone":"audio_pc")}),keys,
+    el("span",{textContent:"Audio: "+(x.audio==="pc"?"this PC"+(c.audio==="on"?"":" (not flowing yet)"):"phone"),style:"font-size:13px;color:var(--mute)"}));
+  if(c.audio_error)B.append(el("span",{className:"err",textContent:c.audio_error}))}
+async function schedule(send_at,confirmed){const text=$("text").value;if(!cur||!text.trim())return note("Type the message first");
+  try{await api("/api/schedule",{number:cur.number,text,send_at,confirm:confirmed});$("text").value="";count();localStorage.removeItem("d:"+cur.key);panel="later";showPanel("later");note("");$("msgs").dataset.sig="";await refresh()}
+  catch(e){if(e.confirm){if(confirm(e.message))schedule(send_at,true)}else note(e.message)}}
+function saveDraft(){if(cur){const v=$("text").value;v?localStorage.setItem("d:"+cur.key,v):localStorage.removeItem("d:"+cur.key)}}
+async function open(name,number){saveDraft();const key=norm(number)||number,c=contactFor(key);cur={name:c?c.name:name,number,key};note("");
+  const phones=[{number,label:""}];if(c)c.phones.forEach(p=>{if(norm(p.number)!==key)phones.push(p)});
+  const head=$("head");head.textContent="";const b=document.createElement("b");b.textContent=cur.name;head.append(b);
+  const sel=document.createElement("select");sel.id="num";phones.forEach(p=>{const o=document.createElement("option");o.value=p.number;o.textContent=p.number+(p.label?" ("+p.label+")":"");sel.append(o)});
+  sel.onchange=()=>open(cur.name,sel.value);head.append(sel);
+  const call=document.createElement("button");call.textContent="Call";call.onclick=()=>dial(false);head.append(call);
+  const ex=document.createElement("button");ex.textContent="Export";ex.onclick=async()=>{try{const r=await api("/api/export?number="+encodeURIComponent(cur.number));download(r.filename,r.text)}catch(e){note(e.message)}};head.append(ex);
+  $("f").hidden=false;$("text").value=localStorage.getItem("d:"+key)||"";count();$("msgs").dataset.sig="";
+  await load();api("/api/thread_state",{number,read:true}).then(refresh).catch(()=>{});$("text").focus()}
+async function dial(confirmed){if(!confirmed&&!confirm("Call "+cur.name+" at "+cur.number+" through the iPhone?"))return;
+  try{await api("/api/dial",{number:cur.number,name:cur.name,confirm:confirmed});note("")}catch(e){if(e.confirm){if(confirm(e.message))dial(true)}else note(e.message)}}
+function codeIn(body){if(!/code|verif|passcode|one[- ]time|otp|pin\b|security/i.test(body))return null;const m=body.match(/\b\d{4,8}\b/);return m?m[0]:null}
+async function load(){if(!cur)return;const ms=await api("/api/thread?number="+encodeURIComponent(cur.number));const M=$("msgs");
+  const sc=scheduled.filter(x=>x.key===cur.key&&x.status!=="sent"&&x.status!=="cancelled");
+  const sig=cur.key+":"+ms.length+":"+(ms.length?ms[ms.length-1].id:0)+":"+sc.map(x=>x.id+x.status).join(",");if(M.dataset.sig===sig)return;let h="",last=0;
+  ms.forEach(m=>{if(m.ts-last>1800)h+=`<div class="t">${new Date(m.ts*1000).toLocaleString([], {dateStyle:"medium",timeStyle:"short"})}</div>`;last=m.ts;h+=`<div class="m ${m.direction==="out"?"out":"in"}">${esc(m.body)}</div>`;
+    const c=m.direction==="in"?codeIn(m.body):null;if(c)h+=`<button class="code" data-code="${esc(c)}">Copy code ${esc(c)}</button>`});
+  sc.forEach(x=>{h+=x.status==="pending"?`<div class="m sched"><small>Scheduled for ${when(x.send_at)}</small>${esc(x.text)}<br><button data-cancel="${x.id}">Cancel</button></div>`
+    :`<div class="m bad"><small>Scheduled text ${esc(x.status)} (${when(x.send_at)}). ${esc(x.note||"")}</small>${esc(x.text)}</div>`});
+  M.innerHTML=h;M.dataset.sig=sig;M.scrollTop=M.scrollHeight}
+$("msgs").onclick=async e=>{const c=e.target.dataset.code;if(c){await navigator.clipboard.writeText(c);e.target.textContent="Copied"}
+  const id=e.target.dataset.cancel;if(id){try{await api("/api/schedule_cancel",{id:+id});await refresh()}catch(err){note(err.message)}}};
+function count(){const n=$("text").value.length,c=$("count");c.textContent=n>120?n+" / 1000":"";c.className=n>480?"warn":""}
+$("text").oninput=()=>{count();saveDraft()};
+async function send(confirmed,id){if(sending||!cur)return;const text=$("text").value;if(!text.trim())return;
+  if(!confirmed&&text.length>480&&!confirm("This is a long message ("+text.length+" characters). As a regular text it may be billed as several. Send it?"))return;
+  sending=true;$("b-send").disabled=true;note("");const number=cur.number;id=id||crypto.randomUUID();let again=false;
+  try{await api("/api/send",{number,text,id,confirm:confirmed});$("text").value="";count();localStorage.removeItem("d:"+cur.key);await refresh()}
+  catch(e){if(e.confirm)again=confirm(e.message);else note(e.message)}
+  sending=false;$("b-send").disabled=false;if(again)send(true,id)}
+$("f").onsubmit=e=>{e.preventDefault();send(false)};
+$("text").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(false)}};
+$("q").oninput=()=>{render();if(view!=="texts")return;clearTimeout(searchTimer);const q=$("q").value.trim();if(q.length<2){hits=[];return}
+  searchTimer=setTimeout(async()=>{try{hits=await api("/api/search?q="+encodeURIComponent(q))}catch(e){hits=[]}render()},250)};
+$("b-sync").onclick=async()=>{$("b-sync").disabled=true;$("b-sync").textContent="Syncing";try{contacts=await api("/api/contacts?refresh=1");note("")}catch(e){note(e.message)}$("b-sync").disabled=false;$("b-sync").textContent="Sync contacts";render()};
+async function refresh(){try{[threads,scheduled]=await Promise.all([api("/api/threads"),api("/api/scheduled")]);if(view==="texts")render();await load();
+  if(cur&&document.hasFocus()){const t=threads.find(x=>x.key===cur.key);if(t&&t.unread)api("/api/thread_state",{number:cur.number,read:true}).catch(()=>{})}}catch(e){}}
+(async()=>{if(!TOKEN){$("head").innerHTML='<span class="empty">Open iPhone Bridge from its Start menu shortcut. This address on its own has no access.</span>';return}
+  status();try{contacts=await api("/api/contacts")}catch(e){note(e.message)}await refresh();setInterval(refresh,3000);setInterval(status,15000);pollCall();setInterval(pollCall,1500);
+  if(linkTo&&/^\+?[\d ().-]{3,24}$/.test(linkTo)){await open(linkTo,linkTo);if(linkBody){$("text").value=linkBody.slice(0,1000);count();saveDraft()}}})();
+</script></body></html>
