@@ -36,7 +36,13 @@ Full iMessage on Windows needs a Mac in the loop, for example with [BlueBubbles]
 - Python 3.13 from python.org, with "Add python.exe to PATH" ticked during install
 - Microsoft Edge or Google Chrome, which draws the app window
 
-## Setup
+## Easy install
+
+Download [`install.bat`](https://raw.githubusercontent.com/geographerj/iphone-bridge/main/install.bat) and double-click it. It installs Python 3.13 if you do not have it, downloads the latest code from this repository, installs the packages and creates the Start menu and Desktop shortcuts. Run it again later to update. Your contacts and messages are never touched. When it finishes, pair your iPhone and close Phone Link as described under Setup, step 3.
+
+The installer is two short readable files, `install.bat` and `install.ps1`. Open them in Notepad first if you want to see what they do. They download only from `github.com/geographerj/iphone-bridge`.
+
+## Setup by hand
 
 1. Download or clone this repository.
 2. Double-click `setup.bat`. It installs the Python packages listed in `requirements.txt` and creates Start menu and Desktop shortcuts.
@@ -65,6 +71,9 @@ For a console with error output, run `start.bat` and open the address it prints.
 - Everything stays on your PC. The app makes no internet connections.
 - Contacts, messages, logs and settings are stored unencrypted in `app/data`. Anyone who can read that folder can read your texts. That folder is excluded from git.
 - The interface is a web server bound to `127.0.0.1`, so other computers cannot reach it. Each run creates a new access key, and every request must carry it.
+- Requests are also checked against the address and origin they come from, so a web page open in your browser cannot talk to the app. Responses are marked not to be cached or framed.
+- The code in this repository contains no personal data. Phone and PC Bluetooth addresses, contacts, messages and logs are kept out of it. The `spike_*.py` scripts use placeholder addresses (`0x000000000000`) that you fill in yourself, and `.gitignore` excludes `app/data` and any personal icon.
+- A second AI model reviewed the early code for security problems before it was published, and the valid findings were fixed. The later code (calls, notifications, file drop) has not had that review.
 - A text is attempted exactly once and never retried, so a dropped connection cannot send it twice.
 - The app asks before texting an international number, a premium-rate number or a short code.
 - File drop is the one feature that opens a port to your network. It runs only while you switch it on, uses plain HTTP at a long random address, and turns itself off after 15 idle minutes. Use it on a network you trust. Windows Firewall may ask for permission the first time.
@@ -99,6 +108,7 @@ The iPhone offers a few standard Bluetooth services to a paired computer, and th
 
 ## Layout
 
+- `install.bat`, `install.ps1` one-step installer and updater
 - `app/launch.pyw` windowless launcher, tray icon, hotkeys, link handling
 - `app/server.py` local web server, storage and API
 - `app/phone.py` contacts, send, inbox, call history
